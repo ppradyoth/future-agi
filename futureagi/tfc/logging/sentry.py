@@ -40,9 +40,9 @@ PROFILES_SAMPLE_RATE = float(
 _initialized_components: set = set()
 
 
-def _scrub_oss_telemetry_event(event: dict) -> dict:
+def _scrub_deployment_telemetry_event(event: dict) -> dict:
     request = event.get("request") or {}
-    if "/oss/" not in str(request.get("url") or ""):
+    if "/telemetry/" not in str(request.get("url") or ""):
         return event
 
     request.pop("data", None)
@@ -63,7 +63,7 @@ def _get_before_send() -> Callable:
     """
 
     def before_send(event: dict, hint: dict) -> dict | None:
-        event = _scrub_oss_telemetry_event(event)
+        event = _scrub_deployment_telemetry_event(event)
 
         # Filter out expected/noisy exceptions
         if "exc_info" in hint:
@@ -238,8 +238,8 @@ def init_sentry(
             in_app_exclude=["celery", "kombu", "temporalio", "django"],
             # Hooks
             before_send=_get_before_send(),
-            before_send_transaction=lambda event, hint: _scrub_oss_telemetry_event(
-                event
+            before_send_transaction=lambda event, hint: (
+                _scrub_deployment_telemetry_event(event)
             ),
             # Debug mode in staging for troubleshooting
             debug=IS_STAGING,
